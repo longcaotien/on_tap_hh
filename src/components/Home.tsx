@@ -161,6 +161,7 @@ export function Home({ go, openTopic }: { go: (v: View) => void; openTopic: (k: 
           <li>• Nút <b>👁 Xem đáp án</b> để xem mà không bị tính sai.</li>
           <li>• Mục <b>🔁 Ôn câu sai</b> gom mọi câu bạn làm sai để luyện lại.</li>
           <li>• <b>Bảng câu hỏi</b> có nút đóng/mở, xanh = đúng, đỏ = sai.</li>
+          <li>• Bật <b>⏭ Tự chuyển câu</b>: đúng thì sang nhanh, sai thì chậm lại để đọc lời giải.</li>
           <li>• Bàn phím: <b>A B C D</b> chọn đáp án, <b>← →</b> chuyển câu.</li>
           <li>• Tiến độ được lưu tự động trên trình duyệt.</li>
         </ul>

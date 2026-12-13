@@ -72,6 +72,17 @@ body {
   animation: shake 0.4s ease-in-out;
 }
 
+@keyframes cd-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+.cd-bar {
+  width: 100%;
+  animation-name: cd-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
 @keyframes floaty {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
@@ -108,7 +119,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .pop-in,
   .shake,
-  .float-slow {
+  .float-slow,
+  .cd-bar {
     animation: none !important;
   }
 }

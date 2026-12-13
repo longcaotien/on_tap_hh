@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ELEMENTS, LETTERS, mcqById, topicOf, type Mcq } from "../data";
+import { AUTO_DELAY, useAutoNext } from "../lib/autoNext";
 import { useProgress } from "../lib/progress";
 import { RichText } from "../lib/RichText";
+import { AutoNextToggle } from "./AutoNextToggle";
 import { Figure } from "./Figures";
 import { Pager } from "./Pager";
 import { QuestionMap, type MapItem } from "./QuestionMap";
@@ -36,6 +38,9 @@ function McqCard({
   onChoose,
   onPeek,
   onRetry,
+  autoNext,
+  hasNext,
+  onSkip,
 }: {
   q: Mcq;
   selected?: number;
@@ -43,11 +48,15 @@ function McqCard({
   onChoose: (i: number) => void;
   onPeek: () => void;
   onRetry: () => void;
+  autoNext?: { delay: number; nextIn: number };
+  hasNext: boolean;
+  onSkip: () => void;
 }) {
   const revealed = selected !== undefined || peeked;
   const topic = topicOf(q.id);
   const figOpts = q.opts[0].startsWith("@");
   const correct = selected === q.ans;
+  const cd = autoNext && selected !== undefined && hasNext;
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xl shadow-teal-900/5 sm:p-7">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -125,6 +134,24 @@ function McqCard({
             </button>
           </div>
           <Explanation text={q.exp} fig={q.expFig} />
+
+          {cd && autoNext && (
+            <button
+              onClick={onSkip}
+              title="Chuyển ngay sang câu tiếp"
+              className="mt-3 flex w-full items-center gap-2 overflow-hidden rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-left text-sm font-semibold text-slate-600 transition hover:border-teal-300 hover:bg-teal-50/60"
+            >
+              <span className="shrink-0">{correct ? "⏭ Câu tiếp sau" : "🐢 Đọc kỹ nhé, câu tiếp sau"}</span>
+              <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                <span
+                  key={`${q.id}-${correct}`}
+                  className={`cd-bar absolute inset-y-0 left-0 rounded-full ${correct ? "bg-emerald-500" : "bg-rose-500"}`}
+                  style={{ animationDuration: `${autoNext.delay}ms` }}
+                />
+              </span>
+              <span className="shrink-0 tabular-nums">{(autoNext.nextIn / 1000).toFixed(1)}s</span>
+            </button>
+          )}
         </>
       )}
     </div>
@@ -137,21 +164,64 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
   const [pos, setPos] = useState(0);
   const [local, setLocal] = useState<Record<number, number>>(() => (reviewMode ? {} : { ...data.mcq }));
   const [peek, setPeek] = useState<Record<number, boolean>>({});
+  const [autoNext] = useAutoNext();
+  const [autoFor, setAutoFor] = useState<number | null>(null);
+  const [nextIn, setNextIn] = useState(0);
+  const deadline = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
   const first = useRef(true);
 
   const id = order[pos];
   const q = mcqById.get(id)!;
+  const isLast = pos >= order.length - 1;
+  const sel = local[id];
+  const delay = sel === undefined ? 0 : sel === q.ans ? AUTO_DELAY.correct : AUTO_DELAY.wrong;
+  // Chỉ đếm khi câu này vừa được trả lời trong lượt hiện tại (không tự chạy khi xem lại câu cũ)
+  const counting = autoNext && autoFor === id && sel !== undefined && !peek[id] && !isLast;
 
   const choose = useCallback(
     (i: number) => {
       setLocal((l) => (l[id] !== undefined ? l : { ...l, [id]: i }));
       answerMcq(id, i);
+      setAutoFor(id);
     },
     [id, answerMcq]
   );
 
   const go = useCallback((p: number) => setPos(Math.max(0, Math.min(order.length - 1, p))), [order.length]);
+
+  /** Người dùng tự chuyển câu → hủy hẹn giờ tự chuyển */
+  const jump = useCallback(
+    (p: number) => {
+      setAutoFor(null);
+      go(p);
+    },
+    [go]
+  );
+
+  // Đặt lại đồng hồ đếm mỗi khi trả lời / đổi câu / bật-tắt chế độ
+  useEffect(() => {
+    setNextIn(0);
+    if (!counting) return;
+    deadline.current = Date.now() + delay;
+    setNextIn(delay);
+    let raf = 0;
+    let timer = 0;
+    const tick = () => {
+      const left = deadline.current - Date.now();
+      setNextIn(left > 0 ? left : 0);
+      if (left > 0) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    timer = window.setTimeout(() => {
+      setAutoFor(null);
+      go(pos + 1);
+    }, delay);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [id, pos, delay, counting, go, autoNext]);
 
   useEffect(() => {
     if (first.current) {
@@ -168,12 +238,12 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
       const k = e.key.toLowerCase();
       const idx = ["a", "b", "c", "d"].indexOf(k) >= 0 ? ["a", "b", "c", "d"].indexOf(k) : ["1", "2", "3", "4"].indexOf(k);
       if (idx >= 0 && local[id] === undefined && !peek[id]) choose(idx);
-      if (e.key === "ArrowRight") go(pos + 1);
-      if (e.key === "ArrowLeft") go(pos - 1);
+      if (e.key === "ArrowRight") jump(pos + 1);
+      if (e.key === "ArrowLeft") jump(pos - 1);
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [id, local, peek, pos, choose, go]);
+  }, [id, local, peek, pos, choose, jump]);
 
   const status = (qid: number) => {
     const s = local[qid];
@@ -185,6 +255,13 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
   const left = order.length - ok - bad;
 
   const items: MapItem[] = order.map((qid) => ({ id: qid, status: status(qid), sub: ELEMENTS[qid - 1] }));
+  const startOver = () => {
+    setOrder(shuffle(ids));
+    setLocal(reviewMode ? {} : { ...data.mcq });
+    setPeek({});
+    setAutoFor(null);
+    setPos(0);
+  };
 
   return (
     <div>
@@ -192,10 +269,11 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
         <span className="rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-700">✓ Đúng {ok}</span>
         <span className="rounded-full bg-rose-100 px-3 py-1 font-bold text-rose-700">✗ Sai {bad}</span>
         <span className="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-600">… Còn {left}</span>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <button
             onClick={() => {
               setOrder(shuffle(ids));
+              setAutoFor(null);
               setPos(0);
             }}
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 transition hover:border-teal-400 active:scale-95"
@@ -205,6 +283,7 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
           <button
             onClick={() => {
               setOrder(ids);
+              setAutoFor(null);
               setPos(0);
             }}
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 transition hover:border-teal-400 active:scale-95"
@@ -214,11 +293,18 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
         </div>
       </div>
 
+      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+        <AutoNextToggle />
+        <span className="hidden sm:inline">
+          Đúng +{(AUTO_DELAY.correct / 1000).toFixed(1)}s · Sai +{(AUTO_DELAY.wrong / 1000).toFixed(1)}s để đọc lời giải
+        </span>
+      </div>
+
       <div className="mb-5">
         <QuestionMap
           items={items}
           current={pos}
-          onSelect={go}
+          onSelect={jump}
           title={`Bảng ${items.length} câu trắc nghiệm`}
           stats={{ ok, bad, left }}
           accent="teal"
@@ -231,6 +317,9 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
           q={q}
           selected={local[id]}
           peeked={!!peek[id]}
+          hasNext={!isLast}
+          autoNext={counting ? { delay, nextIn } : undefined}
+          onSkip={() => jump(pos + 1)}
           onChoose={choose}
           onPeek={() => setPeek((p) => ({ ...p, [id]: true }))}
           onRetry={() => {
@@ -240,11 +329,21 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
               return n;
             });
             setPeek((p) => ({ ...p, [id]: false }));
+            setAutoFor(null);
           }}
         />
       </div>
 
-      <Pager pos={pos} total={order.length} onPrev={() => go(pos - 1)} onNext={() => go(pos + 1)} accent="teal" />
+      {isLast && (
+        <div className="pop-in mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
+          <span>🏁 Đã tới câu cuối của phần này.</span>
+          <button onClick={startOver} className="rounded-lg bg-white px-3 py-1 font-bold text-emerald-700 shadow-sm hover:bg-emerald-100">
+            ↻ Làm lại từ đầu
+          </button>
+        </div>
+      )}
+
+      <Pager pos={pos} total={order.length} onPrev={() => jump(pos - 1)} onNext={() => jump(pos + 1)} accent="teal" />
     </div>
   );
 }
