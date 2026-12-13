@@ -3,6 +3,8 @@ import { Home, HexDecor, type View } from "./components/Home";
 import { McqPractice } from "./components/Mcq";
 import { ReviewView } from "./components/Review";
 import { TfPractice } from "./components/Tf";
+import { UpdateBanner } from "./components/UpdateBanner";
+import { useAppUpdate } from "./lib/useAppUpdate";
 import { mcqList, topicIds, topics } from "./data";
 import { ProgressProvider, useProgress } from "./lib/progress";
 import { RichText } from "./lib/RichText";
@@ -12,6 +14,8 @@ function Shell() {
   const [topic, setTopic] = useState("all");
   const { wrongMcq, wrongTfCount } = useProgress();
   const wrongTotal = wrongMcq.length + wrongTfCount;
+  // Có bản mới (deploy lại trang) → tự tải lại sau 6 giây
+  const update = useAppUpdate(6);
 
   const go = (v: View) => {
     setView(v);
@@ -31,6 +35,8 @@ function Shell() {
 
   return (
     <div className="min-h-screen pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-0">
+      {update.available && <UpdateBanner secondsLeft={update.secondsLeft} onReload={update.reloadNow} onPostpone={update.postpone} />}
+
       <header className="safe-top sticky top-0 z-40 border-b border-white/10 bg-gradient-to-r from-slate-900 via-teal-900 to-indigo-900 text-white shadow-lg">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-5">
           <button onClick={() => go("home")} className="flex min-w-0 items-center gap-2 text-left">

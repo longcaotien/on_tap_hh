@@ -57,6 +57,9 @@ function McqCard({
   const figOpts = q.opts[0].startsWith("@");
   const correct = selected === q.ans;
   const cd = autoNext && selected !== undefined && hasNext;
+  const hasFig = q.fig !== undefined;
+  // Đề bài có đáp án là hình → đề bài dùng hết chiều ngang để chừa chỗ cho lưới 2×2
+  const wideQuestion = figOpts;
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xl shadow-teal-900/5 sm:p-7">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -65,12 +68,17 @@ function McqCard({
           {topic.icon} {topic.name}
         </span>
       </div>
-      <div className="text-[16px] leading-relaxed text-slate-800 sm:text-[17px]">
+      <div className={`text-[16px] leading-relaxed text-slate-800 sm:text-[17px] ${wideQuestion ? "clear-both" : ""}`}>
         <RichText text={q.q} />
       </div>
-      {q.fig && <Figure id={q.fig} />}
+      {/* Hình minh hoạ: nằm cạnh đề bài khi màn hình đủ rộng để không thành khối dọc quá cao */}
+      {hasFig && (
+        <div className="clear-both mt-2 lg:float-right lg:ml-4 lg:mt-0 lg:w-[46%]">
+          <Figure id={q.fig!} />
+        </div>
+      )}
 
-      <div className={`mt-5 grid gap-2.5 sm:gap-3 ${figOpts ? "sm:grid-cols-2" : ""}`}>
+      <div className={`mt-4 grid gap-2 sm:gap-2.5 ${figOpts ? "grid-cols-2" : ""}`}>
         {q.opts.map((o, i) => {
           const isAns = i === q.ans;
           const isSel = selected === i;
@@ -85,10 +93,14 @@ function McqCard({
               key={i}
               onClick={() => !revealed && onChoose(i)}
               disabled={revealed}
-              className={`group flex items-start gap-2.5 rounded-2xl border-2 p-3 text-left transition-all duration-200 sm:gap-3 ${cls} ${revealed ? "cursor-default" : "cursor-pointer"}`}
+              className={`group relative flex items-start gap-2 rounded-xl border-2 p-2 text-left transition-all duration-200 sm:gap-2.5 sm:rounded-2xl sm:p-2.5 ${cls} ${
+                revealed ? "cursor-default" : "cursor-pointer"
+              } ${figOpts ? "justify-center p-1.5 pt-6 sm:p-2 sm:pt-7" : ""}`}
             >
               <span
-                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold sm:h-8 sm:w-8 ${
+                  figOpts ? "absolute left-1 top-1 z-10 h-6 w-6 text-xs sm:left-1.5 sm:top-1.5 sm:h-7 sm:w-7" : "mt-0.5"
+                } ${
                   revealed && isAns
                     ? "bg-emerald-500 text-white"
                     : revealed && isSel
@@ -98,7 +110,7 @@ function McqCard({
               >
                 {revealed && isAns ? "✓" : revealed && isSel ? "✗" : LETTERS[i]}
               </span>
-              <span className="min-w-0 flex-1 pt-0.5 text-[15px] text-slate-800 sm:text-[16px]">
+              <span className={`min-w-0 pt-0.5 text-[15px] text-slate-800 sm:text-[16px] ${figOpts ? "flex w-full justify-center" : "flex-1"}`}>
                 {o.startsWith("@") ? <Figure id={o.slice(1)} /> : <RichText text={o} />}
               </span>
             </button>

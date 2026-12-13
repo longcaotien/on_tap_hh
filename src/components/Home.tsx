@@ -63,10 +63,7 @@ export function Home({ go, openTopic }: { go: (v: View) => void; openTopic: (k: 
               <br />
               Hóa học 11
             </h1>
-            <p className="mt-3 max-w-xl text-[13px] leading-relaxed text-teal-50/90 sm:text-base">
-              {mcqList.length} câu trắc nghiệm · {tfList.length} câu đúng/sai. Bấm chọn là hiện đáp án ngay, kèm giải thích chi tiết, công thức LaTeX và hình vẽ rõ nét. Câu sai được gom lại để ôn tập.
-            </p>
-            <div className="mt-5 flex flex-col gap-2.5 min-[420px]:flex-row sm:gap-3">
+            <div className="mt-4 flex flex-col gap-2.5 min-[420px]:flex-row sm:mt-5 sm:gap-3">
               <button onClick={() => go("mcq")} className="rounded-2xl bg-amber-300 px-5 py-3 text-center font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-amber-200 active:scale-[0.99]">
                 ▶ Bắt đầu làm trắc nghiệm
               </button>
