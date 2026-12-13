@@ -19,9 +19,12 @@ export default defineConfig({
   server: {
     host: true,
     port: 3000,
+    // Cho phép mọi host (bản xem trước, GitHub Pages, tên miền riêng…)
+    allowedHosts: true as const,
   },
   preview: {
     host: true,
     port: 3000,
+    allowedHosts: true as const,
   },
 });

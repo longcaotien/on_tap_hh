@@ -4,8 +4,18 @@
   font-family: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Vùng an toàn cho máy có tai thỏ (viewport-fit=cover) */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
 body {
   margin: 0;
+  overscroll-behavior-y: none;
   color: #1e293b;
   background-color: #f0fdfa;
   background-image:
@@ -62,6 +72,17 @@ body {
   animation: shake 0.4s ease-in-out;
 }
 
+@keyframes cd-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+.cd-bar {
+  width: 100%;
+  animation-name: cd-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
 @keyframes floaty {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
@@ -70,6 +91,14 @@ body {
   animation: floaty 5s ease-in-out infinite;
 }
 
+/* Thiết bị cảm ứng: bỏ highlight xanh khi chạm */
+@media (hover: none) {
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Thanh cuộn mảnh cho bảng câu hỏi */
 ::-webkit-scrollbar {
   height: 6px;
   width: 8px;
@@ -77,4 +106,21 @@ body {
 ::-webkit-scrollbar-thumb {
   background: #99f6e4;
   border-radius: 999px;
+}
+
+.map-scroll {
+  scrollbar-width: thin;
+}
+.map-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in,
+  .shake,
+  .float-slow,
+  .cd-bar {
+    animation: none !important;
+  }
 }

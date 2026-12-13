@@ -4,8 +4,7 @@ import { mcqC } from "./mcqC";
 import type { Mcq, Topic } from "./types";
 
 export { tfList } from "./tf";
-export { essays } from "./essay";
-export type { Mcq, Tf, TfItem, Essay, Topic } from "./types";
+export type { Mcq, Tf, TfItem, Topic } from "./types";
 
 export const mcqList: Mcq[] = [...mcqA, ...mcqB, ...mcqC].sort((a, b) => a.id - b.id);
 export const mcqById = new Map(mcqList.map((q) => [q.id, q]));
