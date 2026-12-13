@@ -223,12 +223,12 @@ Công thức phân tử chỉ cho số lượng nguyên tử; công thức tổn
       "những hợp chất có cùng công thức phân tử nhưng có tính chất hóa học khác nhau.",
       "những hợp chất có cùng công thức phân tử nhưng có cấu tạo hóa học khác nhau.",
     ],
-    ans: 3,
-    exp: r`Đồng phân là những hợp chất có **cùng công thức phân tử** nhưng **cấu tạo hóa học khác nhau** → khác tính chất. Đó là nội dung **đáp án D**.
-Ví dụ: {{C2H6O}} có {{CH3CH2OH}} (ethanol) và {{CH3OCH3}} (dimethyl ether) là hai đồng phân của nhau.
+    ans: 1,
+    exp: r`Đồng phân là **những chất khác nhau nhưng có cùng công thức phân tử** → nội dung **đáp án B**.
+Ví dụ: {{C2H6O}} có {{CH3CH2OH}} (ethanol) và {{CH3OCH3}} (dimethyl ether) là hai chất khác nhau nhưng cùng công thức phân tử, nên là hai đồng phân của nhau.
 • A sai: cùng phân tử khối chưa chắc cùng công thức phân tử (vd {{C3H8}} và {{CO2}} đều M = 44).
-• B sai: định nghĩa này thiếu điều kiện **khác cấu tạo hóa học** nên không đúng bản chất.
-• C sai: đồng phân khác nhau về **cấu tạo**, kéo theo khác tính chất; không phải cứ khác tính chất hóa học là đồng phân.`,
+• C sai: đồng phân khác nhau về **cấu tạo** nên tính chất khác nhau; không thể lấy "khác tính chất hóa học" làm định nghĩa.
+• D sai: phương án này thêm điều kiện **cấu tạo hóa học khác nhau**, không phải nội dung định nghĩa được chọn.`,
   },
   {
     id: 78,
