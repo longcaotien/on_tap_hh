@@ -88,37 +88,46 @@ function Tube({ d }: { d: string }) {
 }
 
 /* ============ ĐỒ THỊ (Câu 1) ============ */
+/* Vẽ gọn theo tỉ lệ ngang (khung 200×116) để 4 phương án nằm vừa 2 cột,
+   không bị phóng to thành 4 khối dọc khó nhìn. */
+const GB = { x0: 20, y0: 96, w: 104, h: 78 } as const; // gốc toạ độ, rộng, cao vùng vẽ
+
 const graphPaths: Record<string, string> = {
-  A: "M36 102 C 72 98, 125 78, 178 22",
-  B: "M36 62 L178 62",
-  C: "M36 22 C 62 72, 112 98, 178 104",
-  D: "M36 106 C 62 96, 72 24, 106 24 C 140 24, 150 96, 178 106",
+  // A – n(Cl₂) tăng dần khi áp suất tăng
+  A: "M20 92 C 44 84, 82 40, 124 20",
+  // B – n(Cl₂) không đổi
+  B: "M20 57 L124 57",
+  // C – n(Cl₂) giảm dần khi áp suất tăng (đáp án đúng)
+  C: "M20 22 C 40 34, 74 78, 124 92",
+  // D – có cực đại rồi giảm
+  D: "M20 90 C 40 60, 48 20, 70 20 C 94 20, 106 66, 124 90",
 };
 
 function Graph({ kind, correct }: { kind: string; correct?: boolean }) {
   const col = correct ? "#059669" : "#2563eb";
+  const id = `g-${kind}-${correct ? "c" : "p"}`;
+  const { x0, y0, w, h } = GB;
+  const right = x0 + w;
+  const top = y0 - h;
   return (
-    <svg viewBox="0 0 210 150" className="w-full h-auto">
+    <svg viewBox="0 0 146 116" className="h-auto w-full max-w-[13rem]" role="img" aria-label={`Đồ thị ${kind}`}>
       <defs>
-        <marker id={`ar-${kind}`} markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-          <path d="M0 0 L8 4 L0 8 z" fill="#334155" />
+        <marker id={`ar-${id}`} markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+          <path d="M0 0 L7 3.5 L0 7 z" fill="#334155" />
         </marker>
-        <pattern id={`gr-${kind}`} width="16" height="16" patternUnits="userSpaceOnUse">
-          <path d="M16 0H0V16" fill="none" stroke="#e2e8f0" strokeWidth="0.7" />
+        <pattern id={`gr-${id}`} width="13" height="13" patternUnits="userSpaceOnUse">
+          <path d="M13 0H0V13" fill="none" stroke="#e2e8f0" strokeWidth="0.7" />
         </pattern>
       </defs>
-      <rect x="30" y="12" width="168" height="98" fill={`url(#gr-${kind})`} />
-      <line x1="30" y1="110" x2="200" y2="110" stroke="#334155" strokeWidth="1.6" markerEnd={`url(#ar-${kind})`} />
-      <line x1="30" y1="110" x2="30" y2="6" stroke="#334155" strokeWidth="1.6" markerEnd={`url(#ar-${kind})`} />
-      <path d={graphPaths[kind]} fill="none" stroke={col} strokeWidth={3.4} strokeLinecap="round" />
-      <F x={190} y={128} s={12} fill="#334155" bold>
+      <rect x={x0} y={top} width={w} height={h} fill={`url(#gr-${id})`} />
+      <line x1={x0} y1={y0} x2={right + 12} y2={y0} stroke="#334155" strokeWidth="1.4" markerEnd={`url(#ar-${id})`} />
+      <line x1={x0} y1={y0} x2={x0} y2={top - 8} stroke="#334155" strokeWidth="1.4" markerEnd={`url(#ar-${id})`} />
+      <path d={graphPaths[kind]} fill="none" stroke={col} strokeWidth="2.6" strokeLinecap="round" />
+      <text x={right + 11} y={y0 + 14} fontSize="9.5" fontWeight="700" fill="#334155" textAnchor="end" fontFamily="'Segoe UI', system-ui, sans-serif">
         P
-      </F>
-      <F x={72} y={10} s={11} fill="#334155" bold>
-        n(Cl2)
-      </F>
-      <text x="116" y="143" fontSize="9.5" textAnchor="middle" fill="#64748b" fontFamily="sans-serif">
-        áp suất tăng →
+      </text>
+      <text x={x0 - 4} y={top - 12} fontSize="8.5" fontWeight="700" fill="#334155" textAnchor="start" fontFamily="'Segoe UI', system-ui, sans-serif">
+        n(Cl₂)
       </text>
     </svg>
   );
@@ -361,7 +370,7 @@ function JarShape({ x, fill, children, label }: { x: number; fill: string; child
 
 function Candle() {
   return (
-    <svg viewBox="0 0 470 300" className="w-full h-auto">
+    <svg viewBox="0 0 470 300" className="mx-auto h-auto w-full max-w-[26rem]">
       <defs>
         <radialGradient id="flame" cx="50%" cy="70%" r="60%">
           <stop offset="0" stopColor="#fef08a" />
@@ -404,7 +413,7 @@ function Candle() {
 function Fountain() {
   const flask = "M248 190 L248 152 A66 66 0 1 1 272 152 L272 190 Z";
   return (
-    <svg viewBox="0 0 520 350" className="w-full h-auto">
+    <svg viewBox="0 0 520 350" className="mx-auto h-auto w-full max-w-[26rem]">
       <defs>
         <clipPath id="fl-clip">
           <path d={flask} />
@@ -473,7 +482,7 @@ function Fish({ x, y, r = 0 }: { x: number; y: number; r?: number }) {
 function Eutro() {
   const blobs = [215, 245, 280, 315, 350, 385, 420, 455, 490];
   return (
-    <svg viewBox="0 0 560 310" className="w-full h-auto">
+    <svg viewBox="0 0 560 310" className="mx-auto h-auto w-full max-w-[27rem]">
       <defs>
         <linearGradient id="eu-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#bae6fd" />
@@ -546,7 +555,7 @@ function Dry() {
   const grains: [number, number][] = [];
   for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) grains.push([92 + c * 11 + (r % 2) * 5, 232 - r * 11]);
   return (
-    <svg viewBox="0 0 560 330" className="w-full h-auto">
+    <svg viewBox="0 0 560 330" className="mx-auto h-auto w-full max-w-[27rem]">
       <defs>
         <marker id="dr-ah" markerWidth="9" markerHeight="9" refX="4" refY="4.5" orient="auto">
           <path d="M0 0 L9 4.5 L0 9z" fill="#ea580c" />
@@ -596,13 +605,17 @@ const registry: Record<string, { node: ReactNode; caption: string }> = {
 export function Figure({ id, compact = false }: { id: string; compact?: boolean }) {
   if (id.startsWith("graph:")) {
     const kind = id.split(":")[1];
-    return <Graph kind={kind} />;
+    return (
+      <span className="flex justify-center">
+        <Graph kind={kind} />
+      </span>
+    );
   }
   const f = registry[id];
   if (!f) return null;
   const small = ["q76", "diol", "benzene", "n2", "nh3", "hbond"].includes(id);
   return (
-    <figure className={`fig-paper rounded-2xl border border-teal-200 p-3 sm:p-4 mx-auto ${small ? "max-w-md" : "max-w-xl"} ${compact ? "" : "my-3"}`}>
+    <figure className={`fig-paper mx-auto rounded-xl border border-teal-200 p-2.5 sm:rounded-2xl sm:p-4 ${small ? "max-w-sm" : "max-w-2xl"} ${compact ? "" : "my-3"}`}>
       {f.node}
       <figcaption className="mt-1 text-center text-xs font-medium text-slate-500">
         {f.caption} <span className="text-teal-600">· vẽ lại bằng SVG</span>
