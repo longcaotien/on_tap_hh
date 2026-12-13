@@ -24,18 +24,6 @@ export interface Tf {
   labels?: string[];
 }
 
-export interface Essay {
-  id: number;
-  title: string;
-  q: string;
-  /** đáp số (pH) */
-  answer: number;
-  tolerance: number;
-  unit: string;
-  steps: string[];
-  note?: string;
-}
-
 export interface Topic {
   key: string;
   name: string;

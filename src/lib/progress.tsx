@@ -1,14 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { mcqById, mcqList, tfList, essays } from "../data";
+import { mcqById, mcqList, tfList } from "../data";
 
 interface ProgressData {
   mcq: Record<number, number>;
   tf: Record<string, boolean>;
-  essay: Record<number, boolean>;
 }
 
 const KEY = "hoa11-hk1-trungphu-v1";
-const empty: ProgressData = { mcq: {}, tf: {}, essay: {} };
+const empty: ProgressData = { mcq: {}, tf: {} };
 
 function load(): ProgressData {
   try {
@@ -29,7 +28,6 @@ interface Ctx {
   data: ProgressData;
   answerMcq: (id: number, idx: number) => void;
   answerTf: (qid: number, item: number, v: boolean) => void;
-  answerEssay: (id: number, ok: boolean) => void;
   reset: () => void;
   wrongMcq: number[];
   wrongTf: WrongTf[];
@@ -41,7 +39,6 @@ interface Ctx {
     tfDone: number;
     tfCorrect: number;
     tfTotal: number;
-    essayDone: number;
   };
 }
 
@@ -61,7 +58,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const answerMcq = useCallback((id: number, idx: number) => setData((d) => ({ ...d, mcq: { ...d.mcq, [id]: idx } })), []);
   const answerTf = useCallback((qid: number, item: number, v: boolean) => setData((d) => ({ ...d, tf: { ...d.tf, [`${qid}-${item}`]: v } })), []);
-  const answerEssay = useCallback((id: number, ok: boolean) => setData((d) => ({ ...d, essay: { ...d.essay, [id]: ok } })), []);
   const reset = useCallback(() => setData(empty), []);
 
   const value = useMemo<Ctx>(() => {
@@ -88,7 +84,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       data,
       answerMcq,
       answerTf,
-      answerEssay,
       reset,
       wrongMcq,
       wrongTf,
@@ -100,10 +95,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         tfDone,
         tfCorrect,
         tfTotal,
-        essayDone: essays.filter((e) => data.essay[e.id] !== undefined).length,
       },
     };
-  }, [data, answerMcq, answerTf, answerEssay, reset]);
+  }, [data, answerMcq, answerTf, reset]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

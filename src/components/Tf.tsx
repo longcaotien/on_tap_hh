@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { tfList, type Tf } from "../data";
 import { useProgress, type WrongTf } from "../lib/progress";
 import { RichText } from "../lib/RichText";
+import { Pager } from "./Pager";
+import { QuestionMap, type MapItem } from "./QuestionMap";
 
 function TfCard({
   q,
@@ -24,7 +26,7 @@ function TfCard({
   const done = itemIdx.filter((i) => local[`${q.id}-${i}`] !== undefined).length;
   const right = itemIdx.filter((i) => local[`${q.id}-${i}`] === q.items[i].ans).length;
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xl shadow-teal-900/5 sm:p-7">
+    <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xl shadow-indigo-900/5 sm:p-7">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-1 text-sm font-bold text-white">Câu {q.id}</span>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Đúng – Sai</span>
@@ -32,9 +34,9 @@ function TfCard({
           {right}/{itemIdx.length} ý đúng
         </span>
       </div>
-      <p className="mb-4 text-lg font-semibold text-slate-800">{q.q}</p>
+      <p className="mb-4 text-[17px] font-semibold text-slate-800 sm:text-lg">{q.q}</p>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5 sm:space-y-3">
         {itemIdx.map((i) => {
           const it = q.items[i];
           const key = `${q.id}-${i}`;
@@ -49,9 +51,11 @@ function TfCard({
                 !shown ? "border-slate-200" : v === undefined ? "border-sky-300 bg-sky-50/50" : correct ? "border-emerald-400 bg-emerald-50/60" : "border-rose-400 bg-rose-50/60 shake"
               }`}
             >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                <div className="flex-1 text-[16px] leading-relaxed text-slate-800">
-                  {!hasNum && <span className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-sm font-extrabold text-slate-600">{labels[i]}</span>}
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-3">
+                <div className="min-w-0 flex-1 text-[15px] leading-relaxed text-slate-800 sm:text-[16px]">
+                  {!hasNum && (
+                    <span className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-sm font-extrabold text-slate-600">{labels[i]}</span>
+                  )}
                   <RichText text={it.t} />
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -69,7 +73,7 @@ function TfCard({
                         key={String(b)}
                         disabled={shown}
                         onClick={() => onAnswer(key, b)}
-                        className={`w-20 rounded-xl border-2 py-2 text-sm font-extrabold transition ${cls}`}
+                        className={`flex-1 rounded-xl border-2 py-2 text-sm font-extrabold transition active:scale-95 sm:w-20 sm:flex-none ${cls}`}
                       >
                         {b ? "Đúng" : "Sai"}
                       </button>
@@ -78,7 +82,7 @@ function TfCard({
                 </div>
               </div>
               {shown && (
-                <div className="pop-in mt-3 rounded-xl bg-white/90 p-3 text-[15px] leading-relaxed text-slate-700 ring-1 ring-amber-200">
+                <div className="pop-in mt-3 rounded-xl bg-white/90 p-3 text-[14px] leading-relaxed text-slate-700 ring-1 ring-amber-200 sm:text-[15px]">
                   <span className="mr-1">💡</span>
                   <b className={it.ans ? "text-emerald-700" : "text-rose-700"}>Đáp án: {it.ans ? "ĐÚNG" : "SAI"}.</b> <RichText text={it.exp} />
                 </div>
@@ -89,7 +93,7 @@ function TfCard({
       </div>
 
       <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm">
-        <button onClick={onRetry} className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:border-teal-400">
+        <button onClick={onRetry} className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 transition hover:border-teal-400 active:scale-95">
           ↺ Làm lại câu này
         </button>
         {!revealAll && done < itemIdx.length && (
@@ -112,29 +116,29 @@ export function TfPractice({ subset }: { subset?: WrongTf[] }) {
 
   const score = (entry: (typeof list)[number]) => {
     const ans = entry.items.filter((i) => local[`${entry.q.id}-${i}`] !== undefined);
-    if (ans.length < entry.items.length) return ans.length ? "part" : "idle";
-    return entry.items.every((i) => local[`${entry.q.id}-${i}`] === entry.q.items[i].ans) ? "ok" : "bad";
+    if (ans.length < entry.items.length) return ans.length ? ("part" as const) : ("idle" as const);
+    return entry.items.every((i) => local[`${entry.q.id}-${i}`] === entry.q.items[i].ans) ? ("ok" as const) : ("bad" as const);
   };
+
+  const go = (p: number) => setPos(Math.max(0, Math.min(list.length - 1, p)));
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [pos]);
+
+  const items: MapItem[] = list.map((e) => ({ id: e.q.id, status: score(e) }));
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white/80 p-3">
-        {list.map((e, i) => {
-          const s = score(e);
-          const cls =
-            s === "ok"
-              ? "border-emerald-500 bg-emerald-500 text-white"
-              : s === "bad"
-              ? "border-rose-500 bg-rose-500 text-white"
-              : s === "part"
-              ? "border-amber-400 bg-amber-100 text-amber-800"
-              : "border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-400";
-          return (
-            <button key={e.q.id} onClick={() => setPos(i)} className={`h-11 w-11 rounded-lg border-2 text-sm font-extrabold transition ${cls} ${i === pos ? "ring-2 ring-offset-1 ring-indigo-500 scale-105" : ""}`}>
-              {e.q.id}
-            </button>
-          );
-        })}
+      <div className="mb-5">
+        <QuestionMap
+          items={items}
+          current={pos}
+          onSelect={go}
+          title={`Bảng ${list.length} câu đúng – sai`}
+          accent="indigo"
+          unit="câu"
+        />
       </div>
 
       <TfCard
@@ -159,17 +163,7 @@ export function TfPractice({ subset }: { subset?: WrongTf[] }) {
         }}
       />
 
-      <div className="mt-5 flex items-center justify-between">
-        <button onClick={() => setPos((p) => Math.max(0, p - 1))} disabled={pos === 0} className="rounded-2xl border-2 border-slate-200 bg-white px-5 py-3 font-bold text-slate-700 hover:border-indigo-400 disabled:opacity-40">
-          ← Câu trước
-        </button>
-        <span className="text-sm font-semibold text-slate-500">
-          {pos + 1} / {list.length}
-        </span>
-        <button onClick={() => setPos((p) => Math.min(list.length - 1, p + 1))} disabled={pos === list.length - 1} className="rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 font-bold text-white shadow-lg shadow-indigo-600/30 hover:brightness-110 disabled:opacity-40">
-          Câu tiếp →
-        </button>
-      </div>
+      <Pager pos={pos} total={list.length} onPrev={() => go(pos - 1)} onNext={() => go(pos + 1)} accent="indigo" />
     </div>
   );
 }

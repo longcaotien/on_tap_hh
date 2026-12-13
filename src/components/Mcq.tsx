@@ -3,6 +3,8 @@ import { ELEMENTS, LETTERS, mcqById, topicOf, type Mcq } from "../data";
 import { useProgress } from "../lib/progress";
 import { RichText } from "../lib/RichText";
 import { Figure } from "./Figures";
+import { Pager } from "./Pager";
+import { QuestionMap, type MapItem } from "./QuestionMap";
 
 function shuffle<T>(a: T[]) {
   const b = [...a];
@@ -15,11 +17,11 @@ function shuffle<T>(a: T[]) {
 
 export function Explanation({ text, fig }: { text: string; fig?: string }) {
   return (
-    <div className="pop-in mt-4 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-50 p-4 sm:p-5">
+    <div className="pop-in mt-4 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-50 p-3.5 sm:p-5">
       <div className="mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-amber-700">
         <span className="text-lg">💡</span> Giải thích chi tiết
       </div>
-      <div className="leading-relaxed text-slate-700 text-[15px]">
+      <div className="text-[15px] leading-relaxed text-slate-700 sm:text-base">
         <RichText text={text} />
       </div>
       {fig && <Figure id={fig} />}
@@ -54,16 +56,16 @@ function McqCard({
           {topic.icon} {topic.name}
         </span>
       </div>
-      <div className="text-[17px] leading-relaxed text-slate-800">
+      <div className="text-[16px] leading-relaxed text-slate-800 sm:text-[17px]">
         <RichText text={q.q} />
       </div>
       {q.fig && <Figure id={q.fig} />}
 
-      <div className={`mt-5 grid gap-3 ${figOpts ? "sm:grid-cols-2" : ""}`}>
+      <div className={`mt-5 grid gap-2.5 sm:gap-3 ${figOpts ? "sm:grid-cols-2" : ""}`}>
         {q.opts.map((o, i) => {
           const isAns = i === q.ans;
           const isSel = selected === i;
-          let cls = "border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/60 hover:-translate-y-0.5";
+          let cls = "border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/60 sm:hover:-translate-y-0.5";
           if (revealed) {
             if (isAns) cls = "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-300/60";
             else if (isSel) cls = "border-rose-500 bg-rose-50 shake";
@@ -74,7 +76,7 @@ function McqCard({
               key={i}
               onClick={() => !revealed && onChoose(i)}
               disabled={revealed}
-              className={`group flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition-all duration-200 ${cls} ${revealed ? "cursor-default" : "cursor-pointer"}`}
+              className={`group flex items-start gap-2.5 rounded-2xl border-2 p-3 text-left transition-all duration-200 sm:gap-3 ${cls} ${revealed ? "cursor-default" : "cursor-pointer"}`}
             >
               <span
                 className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold ${
@@ -87,7 +89,7 @@ function McqCard({
               >
                 {revealed && isAns ? "✓" : revealed && isSel ? "✗" : LETTERS[i]}
               </span>
-              <span className="min-w-0 flex-1 pt-0.5 text-[16px] text-slate-800">
+              <span className="min-w-0 flex-1 pt-0.5 text-[15px] text-slate-800 sm:text-[16px]">
                 {o.startsWith("@") ? <Figure id={o.slice(1)} /> : <RichText text={o} />}
               </span>
             </button>
@@ -97,7 +99,7 @@ function McqCard({
 
       {!revealed && (
         <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-          <span className="text-slate-400 hidden sm:inline">Mẹo: nhấn phím A B C D hoặc 1–4 để chọn, ← → để chuyển câu</span>
+          <span className="hidden text-slate-400 lg:inline">Mẹo: nhấn phím A B C D hoặc 1–4 để chọn, ← → để chuyển câu</span>
           <button onClick={onPeek} className="ml-auto rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 font-semibold text-amber-700 hover:bg-amber-100">
             👁 Xem đáp án
           </button>
@@ -175,16 +177,18 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
 
   const status = (qid: number) => {
     const s = local[qid];
-    if (s === undefined) return "idle";
-    return s === mcqById.get(qid)!.ans ? "ok" : "bad";
+    if (s === undefined) return "idle" as const;
+    return s === mcqById.get(qid)!.ans ? ("ok" as const) : ("bad" as const);
   };
   const ok = order.filter((x) => status(x) === "ok").length;
   const bad = order.filter((x) => status(x) === "bad").length;
   const left = order.length - ok - bad;
 
+  const items: MapItem[] = order.map((qid) => ({ id: qid, status: status(qid), sub: ELEMENTS[qid - 1] }));
+
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-700">✓ Đúng {ok}</span>
         <span className="rounded-full bg-rose-100 px-3 py-1 font-bold text-rose-700">✗ Sai {bad}</span>
         <span className="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-600">… Còn {left}</span>
@@ -194,7 +198,7 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
               setOrder(shuffle(ids));
               setPos(0);
             }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 hover:border-teal-400"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 transition hover:border-teal-400 active:scale-95"
           >
             🔀 Trộn câu
           </button>
@@ -203,37 +207,25 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
               setOrder(ids);
               setPos(0);
             }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 hover:border-teal-400"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 transition hover:border-teal-400 active:scale-95"
           >
             ↧ Theo thứ tự
           </button>
         </div>
       </div>
 
-      <div className="mb-5 flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white/80 p-3">
-        {order.map((qid, i) => {
-          const s = status(qid);
-          const cls =
-            s === "ok"
-              ? "border-emerald-500 bg-emerald-500 text-white"
-              : s === "bad"
-              ? "border-rose-500 bg-rose-500 text-white"
-              : "border-slate-200 bg-slate-50 text-slate-600 hover:border-teal-400 hover:bg-teal-50";
-          return (
-            <button
-              key={qid}
-              onClick={() => go(i)}
-              title={`Câu ${qid}`}
-              className={`relative h-12 w-11 rounded-lg border-2 text-center transition ${cls} ${i === pos ? "ring-2 ring-offset-1 ring-indigo-500 scale-105" : ""}`}
-            >
-              <span className="absolute right-1 top-0.5 text-[8px] font-semibold opacity-70">{ELEMENTS[qid - 1]}</span>
-              <span className="text-sm font-extrabold leading-[3rem]">{qid}</span>
-            </button>
-          );
-        })}
+      <div className="mb-5">
+        <QuestionMap
+          items={items}
+          current={pos}
+          onSelect={go}
+          title={`Bảng ${items.length} câu trắc nghiệm`}
+          stats={{ ok, bad, left }}
+          accent="teal"
+        />
       </div>
 
-      <div ref={cardRef} className="scroll-mt-24">
+      <div ref={cardRef} className="scroll-mt-20">
         <McqCard
           key={id}
           q={q}
@@ -252,25 +244,7 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
         />
       </div>
 
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <button
-          onClick={() => go(pos - 1)}
-          disabled={pos === 0}
-          className="rounded-2xl border-2 border-slate-200 bg-white px-5 py-3 font-bold text-slate-700 transition hover:border-teal-400 disabled:opacity-40"
-        >
-          ← Câu trước
-        </button>
-        <span className="text-sm font-semibold text-slate-500">
-          {pos + 1} / {order.length}
-        </span>
-        <button
-          onClick={() => go(pos + 1)}
-          disabled={pos === order.length - 1}
-          className="rounded-2xl bg-gradient-to-r from-teal-600 to-cyan-600 px-5 py-3 font-bold text-white shadow-lg shadow-teal-600/30 transition hover:brightness-110 disabled:opacity-40"
-        >
-          Câu tiếp →
-        </button>
-      </div>
+      <Pager pos={pos} total={order.length} onPrev={() => go(pos - 1)} onNext={() => go(pos + 1)} accent="teal" />
     </div>
   );
 }
