@@ -1,8 +1,5 @@
 node_modules
-.next
-out
+dist
 .env*
 *.log
 *.tsbuildinfo
-next-env.d.ts
-.static-build
