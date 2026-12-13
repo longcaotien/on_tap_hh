@@ -4,6 +4,7 @@ import { AUTO_DELAY, useAutoNext } from "../lib/autoNext";
 import { useProgress, type WrongTf } from "../lib/progress";
 import { RichText } from "../lib/RichText";
 import { AutoNextToggle } from "./AutoNextToggle";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Pager } from "./Pager";
 import { QuestionMap, type MapItem } from "./QuestionMap";
 
@@ -153,11 +154,12 @@ function TfCard({
 }
 
 export function TfPractice({ subset }: { subset?: WrongTf[] }) {
-  const { answerTf, data } = useProgress();
+  const { answerTf, data, clearTf } = useProgress();
   const list = subset ? subset.map((s) => ({ q: tfList.find((t) => t.id === s.qid)!, items: s.items })) : tfList.map((q) => ({ q, items: q.items.map((_, i) => i) }));
   const [pos, setPos] = useState(0);
   const [local, setLocal] = useState<Record<string, boolean>>(() => (subset ? {} : { ...data.tf }));
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
+  const [askReset, setAskReset] = useState(false);
   const [autoNext] = useAutoNext();
   const [autoFor, setAutoFor] = useState<string | null>(null);
   const [nextIn, setNextIn] = useState(0);
@@ -219,13 +221,38 @@ export function TfPractice({ subset }: { subset?: WrongTf[] }) {
 
   const items: MapItem[] = list.map((e) => ({ id: e.q.id, status: score(e) }));
 
+  /** Làm lại từ đầu: xoá các ý đã chọn của phạm vi đang luyện (cả trong localStorage) */
+  const startOver = () => {
+    const scope = new Set(list.flatMap((e) => e.items.map((i) => `${e.q.id}-${i}`)));
+    clearTf([...scope]);
+    setLocal((l) => {
+      const n = { ...l };
+      for (const k of Object.keys(n)) if (scope.has(k)) delete n[k];
+      return n;
+    });
+    setRevealed({});
+    setAutoFor(null);
+    setPos(0);
+    setAskReset(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
-        <AutoNextToggle accent="indigo" />
-        <span className="hidden sm:inline">
-          Đúng +{(AUTO_DELAY.correct / 1000).toFixed(1)}s · Sai +{(AUTO_DELAY.wrong / 1000).toFixed(1)}s, tự sang ý kế tiếp
-        </span>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+          <AutoNextToggle accent="indigo" />
+          <span className="hidden sm:inline">
+            Đúng +{(AUTO_DELAY.correct / 1000).toFixed(1)}s · Sai +{(AUTO_DELAY.wrong / 1000).toFixed(1)}s, tự sang ý kế tiếp
+          </span>
+        </div>
+        <button
+          onClick={() => setAskReset(true)}
+          title="Xoá các ý đã chọn và bắt đầu lại từ câu 1"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[13px] font-semibold text-rose-600 transition hover:border-rose-400 hover:bg-rose-100 active:scale-95"
+        >
+          ↻ Làm lại
+        </button>
       </div>
 
       <div className="mb-5">
@@ -277,6 +304,18 @@ export function TfPractice({ subset }: { subset?: WrongTf[] }) {
       />
 
       <Pager pos={pos} total={list.length} onPrev={() => go(pos - 1)} onNext={() => go(pos + 1)} accent="indigo" />
+
+      <ConfirmDialog
+        open={askReset}
+        title="Làm lại từ đầu?"
+        message={`Sẽ xoá ${list.reduce((n, e) => n + e.items.filter((i) => local[`${e.q.id}-${i}`] !== undefined).length, 0)} ý đã chọn trong ${
+          list.length
+        } câu của phần này và bắt đầu lại từ câu 1.`}
+        confirmLabel="Xoá & làm lại"
+        accent="indigo"
+        onConfirm={startOver}
+        onCancel={() => setAskReset(false)}
+      />
     </div>
   );
 }

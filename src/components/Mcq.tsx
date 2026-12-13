@@ -4,6 +4,7 @@ import { AUTO_DELAY, useAutoNext } from "../lib/autoNext";
 import { useProgress } from "../lib/progress";
 import { RichText } from "../lib/RichText";
 import { AutoNextToggle } from "./AutoNextToggle";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Figure } from "./Figures";
 import { Pager } from "./Pager";
 import { QuestionMap, type MapItem } from "./QuestionMap";
@@ -171,8 +172,9 @@ function McqCard({
 }
 
 export function McqPractice({ ids, reviewMode = false }: { ids: number[]; reviewMode?: boolean }) {
-  const { data, answerMcq } = useProgress();
+  const { data, answerMcq, clearMcq } = useProgress();
   const [order, setOrder] = useState(ids);
+  const [askReset, setAskReset] = useState(false);
   const [pos, setPos] = useState(0);
   const [local, setLocal] = useState<Record<number, number>>(() => (reviewMode ? {} : { ...data.mcq }));
   const [peek, setPeek] = useState<Record<number, boolean>>({});
@@ -267,12 +269,22 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
   const left = order.length - ok - bad;
 
   const items: MapItem[] = order.map((qid) => ({ id: qid, status: status(qid), sub: ELEMENTS[qid - 1] }));
+  /** Làm lại từ đầu: xoá đáp án đã chọn (và lưu lại), xáo lại thứ tự, về câu 1 */
   const startOver = () => {
-    setOrder(shuffle(ids));
-    setLocal(reviewMode ? {} : { ...data.mcq });
+    const scope = new Set(order.length ? order : ids);
+    // Ở chế độ ôn câu sai chỉ cần làm lại lượt này, không xoá tiến độ đã lưu
+    if (!reviewMode) clearMcq([...scope]);
+    setLocal((l) => {
+      const n = { ...l };
+      for (const k of Object.keys(n)) if (scope.has(Number(k))) delete n[Number(k)];
+      return n;
+    });
     setPeek({});
     setAutoFor(null);
+    setOrder(ids);
     setPos(0);
+    setAskReset(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
@@ -301,6 +313,13 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 transition hover:border-teal-400 active:scale-95"
           >
             ↧ Theo thứ tự
+          </button>
+          <button
+            onClick={() => setAskReset(true)}
+            title="Xoá các đáp án đã làm và bắt đầu lại từ câu 1"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 font-semibold text-rose-600 transition hover:border-rose-400 hover:bg-rose-100 active:scale-95"
+          >
+            ↻ Làm lại
           </button>
         </div>
       </div>
@@ -349,13 +368,22 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
       {isLast && (
         <div className="pop-in mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
           <span>🏁 Đã tới câu cuối của phần này.</span>
-          <button onClick={startOver} className="rounded-lg bg-white px-3 py-1 font-bold text-emerald-700 shadow-sm hover:bg-emerald-100">
+          <button onClick={() => setAskReset(true)} className="rounded-lg bg-white px-3 py-1 font-bold text-emerald-700 shadow-sm hover:bg-emerald-100">
             ↻ Làm lại từ đầu
           </button>
         </div>
       )}
 
       <Pager pos={pos} total={order.length} onPrev={() => jump(pos - 1)} onNext={() => jump(pos + 1)} accent="teal" />
+
+      <ConfirmDialog
+        open={askReset}
+        title="Làm lại từ đầu?"
+        message={`Sẽ xoá đáp án của ${ok + bad}/${order.length} câu đã làm trong phần này và bắt đầu lại từ câu 1.`}
+        confirmLabel="Xoá & làm lại"
+        onConfirm={startOver}
+        onCancel={() => setAskReset(false)}
+      />
     </div>
   );
 }

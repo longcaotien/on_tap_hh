@@ -29,6 +29,10 @@ interface Ctx {
   answerMcq: (id: number, idx: number) => void;
   answerTf: (qid: number, item: number, v: boolean) => void;
   reset: () => void;
+  /** Xoá kết quả của một số câu trắc nghiệm (vd: reset riêng một chuyên đề) */
+  clearMcq: (ids: number[]) => void;
+  /** Xoá kết quả của một số ý đúng – sai; không truyền gì = xoá hết phần đúng – sai */
+  clearTf: (keys?: string[]) => void;
   wrongMcq: number[];
   wrongTf: WrongTf[];
   wrongTfCount: number;
@@ -60,6 +64,37 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const answerTf = useCallback((qid: number, item: number, v: boolean) => setData((d) => ({ ...d, tf: { ...d.tf, [`${qid}-${item}`]: v } })), []);
   const reset = useCallback(() => setData(empty), []);
 
+  const clearMcq = useCallback((ids: number[]) => {
+    const drop = new Set(ids);
+    setData((d) => {
+      const mcq = { ...d.mcq };
+      let changed = false;
+      for (const k of Object.keys(mcq)) {
+        if (drop.has(Number(k))) {
+          delete mcq[Number(k)];
+          changed = true;
+        }
+      }
+      return changed ? { ...d, mcq } : d;
+    });
+  }, []);
+
+  const clearTf = useCallback((keys?: string[]) => {
+    setData((d) => {
+      if (!keys) return { ...d, tf: {} };
+      const drop = new Set(keys);
+      const tf = { ...d.tf };
+      let changed = false;
+      for (const k of Object.keys(tf)) {
+        if (drop.has(k)) {
+          delete tf[k];
+          changed = true;
+        }
+      }
+      return changed ? { ...d, tf } : d;
+    });
+  }, []);
+
   const value = useMemo<Ctx>(() => {
     const wrongMcq = mcqList.filter((q) => data.mcq[q.id] !== undefined && data.mcq[q.id] !== q.ans).map((q) => q.id);
     const wrongTf: WrongTf[] = [];
@@ -85,6 +120,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       answerMcq,
       answerTf,
       reset,
+      clearMcq,
+      clearTf,
       wrongMcq,
       wrongTf,
       wrongTfCount: wrongTf.reduce((s, w) => s + w.items.length, 0),
@@ -97,7 +134,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         tfTotal,
       },
     };
-  }, [data, answerMcq, answerTf, reset]);
+  }, [data, answerMcq, answerTf, reset, clearMcq, clearTf]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }
