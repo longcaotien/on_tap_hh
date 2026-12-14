@@ -27,7 +27,7 @@ export function Explanation({ text, fig }: { text: string; fig?: string }) {
       <div className="text-[15px] leading-relaxed text-slate-700 sm:text-base">
         <RichText text={text} />
       </div>
-      {fig && <Figure id={fig} />}
+      {fig && <Figure id={fig} correct />}
     </div>
   );
 }
@@ -248,7 +248,11 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      // Phím tắt hệ thống (Ctrl/⌘ + C để chép, Ctrl + A…) không được tính là chọn đáp án
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Đang mở hộp thoại xác nhận → không điều khiển câu hỏi phía sau
+      if (askReset) return;
       const k = e.key.toLowerCase();
       const idx = ["a", "b", "c", "d"].indexOf(k) >= 0 ? ["a", "b", "c", "d"].indexOf(k) : ["1", "2", "3", "4"].indexOf(k);
       if (idx >= 0 && local[id] === undefined && !peek[id]) choose(idx);
@@ -257,7 +261,7 @@ export function McqPractice({ ids, reviewMode = false }: { ids: number[]; review
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [id, local, peek, pos, choose, jump]);
+  }, [id, local, peek, pos, choose, jump, askReset]);
 
   const status = (qid: number) => {
     const s = local[qid];

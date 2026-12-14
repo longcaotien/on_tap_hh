@@ -13,6 +13,7 @@ export const mcqA: Mcq[] = [
 • A (đi lên) sai – ứng với trường hợp giảm áp suất.
 • B (nằm ngang) chỉ đúng khi số mol khí hai vế bằng nhau.
 • D (có cực đại) không phù hợp với cân bằng này.`,
+    expFig: "graph:C",
   },
   {
     id: 2,
