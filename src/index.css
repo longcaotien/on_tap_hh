@@ -124,3 +124,11 @@ body {
     animation: none !important;
   }
 }
+
+/* Phương trình hóa học được tách ở dấu "+" và mũi tên để có thể xuống dòng (xem RichText.tsx) */
+.chem-inline .chem-op {
+  margin: 0 0.24em;
+}
+.chem-inline .chem-arrow {
+  margin: 0 0.3em;
+}

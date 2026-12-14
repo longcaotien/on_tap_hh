@@ -602,12 +602,13 @@ const registry: Record<string, { node: ReactNode; caption: string }> = {
   hbond: { node: <HBond />, caption: "Liên kết hydrogen giữa các phân tử NH₃" },
 };
 
-export function Figure({ id, compact = false }: { id: string; compact?: boolean }) {
+export function Figure({ id, compact = false, correct = false }: { id: string; compact?: boolean; correct?: boolean }) {
   if (id.startsWith("graph:")) {
     const kind = id.split(":")[1];
     return (
-      <span className="flex justify-center">
-        <Graph kind={kind} />
+      <span className={`flex flex-col items-center gap-1 ${correct ? "mt-3" : ""}`}>
+        <Graph kind={kind} correct={correct} />
+        {correct && <span className="text-xs font-semibold text-emerald-700">Đồ thị đúng: {kind}</span>}
       </span>
     );
   }
@@ -622,9 +623,4 @@ export function Figure({ id, compact = false }: { id: string; compact?: boolean 
       </figcaption>
     </figure>
   );
-}
-
-/** Đồ thị đáp án đúng (dùng trong lời giải) */
-export function CorrectGraph({ kind }: { kind: string }) {
-  return <Graph kind={kind} correct />;
 }

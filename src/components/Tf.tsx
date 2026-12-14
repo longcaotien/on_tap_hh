@@ -51,7 +51,9 @@ function TfCard({
           {right}/{itemIdx.length} ý đúng
         </span>
       </div>
-      <p className="mb-4 text-[17px] font-semibold text-slate-800 sm:text-lg">{q.q}</p>
+      <p className="mb-4 text-[17px] font-semibold text-slate-800 sm:text-lg">
+        <RichText text={q.q} />
+      </p>
 
       <div className="space-y-2.5 sm:space-y-3">
         {itemIdx.map((i) => {

@@ -24,7 +24,8 @@ export function ConfirmDialog({
     if (!open) return;
     const h = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel();
-      if (e.key === "Enter") onConfirm();
+      // Đang đứng trên một nút → để nút đó tự xử lý (Enter trên "Huỷ" phải là huỷ, không phải xoá)
+      if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) onConfirm();
     };
     window.addEventListener("keydown", h);
     const prev = document.body.style.overflow;
